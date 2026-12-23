@@ -2,6 +2,8 @@
 
 An interactive map of border and territorial-dispute incidents involving China, with a source list for every incident.
 
+**Live map: https://avidbrandy.github.io/chinese_border_disputes/**
+
 - Click a point to open a timeline (newest first) of the incidents recorded at that location.
 - Search, filter by theater and by year range.
 - Each source shows an Internet Archive link where a snapshot was found.
