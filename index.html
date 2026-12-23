@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>China Territorial Dispute Incident Map (2010-2026)</title>
+<meta name="claude:search" content="An interactive map of recent 2026 maritime and airspace incidents involving China in the South China Sea and East China Sea. Click markers or list items to read details, filter by region and incident type, and zoom and pan. Dark-themed incident tracker, similar to a conflict map.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0e1a24;--sea:#12283a;--land:#2b3b4a;--line:#4b6277;--fg:#e6edf3;--mut:#8da2b5;--panel:#15222e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
+#side{width:340px;min-width:300px;background:var(--panel);border-right:1px solid #223344;display:flex;flex-direction:column}
+#side h1{font-size:16px;margin:0;padding:14px 14px 4px}
+#side .sub{padding:0 14px 10px;color:var(--mut);font-size:12px}
+.filters{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #32475a;background:#1b2b3a;color:var(--fg);padding:3px 9px;border-radius:12px;font-size:12px;cursor:pointer}
+.chip.on{background:#2d5a85;border-color:#4a8bc4}
+#list{overflow:auto;flex:1;border-top:1px solid #223344}
+.item{padding:10px 14px;border-bottom:1px solid #1f3042;cursor:pointer}
+.item:hover,.item.sel{background:#1c3044}
+.item .d{color:var(--mut);font-size:11px}
+.item .t{font-weight:600;margin:2px 0}
+.item .p{color:var(--mut);font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#main{flex:1;position:relative}
+svg{width:100%;height:100%;display:block;background:var(--sea);cursor:grab}
+.land{fill:var(--land);stroke:var(--line);stroke-width:.4}
+.lbl{fill:#6f879b;font-size:11px;letter-spacing:.08em;pointer-events:none}
+.marker{cursor:pointer}
+.marker circle.core{stroke:#fff;stroke-width:1.2}
+#heat{position:absolute;left:14px;bottom:14px;background:rgba(21,34,46,.9);border:1px solid #2f465c;border-radius:8px;padding:8px 12px;font-size:11px;color:var(--mut);width:170px}
+#heat .hb{height:10px;border-radius:3px;margin:5px 0 2px;background:linear-gradient(90deg,#fed976,#fd8d3c,#e31a1c,#800026)}
+#heat .hs{display:flex;justify-content:space-between}
+.marker .hol{fill:#12283a}
+.marker .cnt{font-size:10px;font-weight:700;pointer-events:none}
+.marker .ring{fill:none;stroke-width:1.5;opacity:.7;animation:pulse 2.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.marker.sel circle.core{stroke:#ffd54a;stroke-width:2.5}
+#card{position:absolute;right:14px;top:14px;width:320px;background:rgba(21,34,46,.96);border:1px solid #2f465c;border-radius:8px;padding:12px 14px;display:none}
+#card h2{font-size:15px;margin:0 0 4px}
+#card .m{color:var(--mut);font-size:12px;margin-bottom:6px}
+#card .x{position:absolute;right:8px;top:6px;cursor:pointer;color:var(--mut);background:none;border:0;font-size:18px}
+.gm{display:inline-block;margin:8px 0 0;color:#7fbfff;font-size:12px;text-decoration:none}
+.gm:hover{text-decoration:underline}
+#pics figure{margin:8px 0 0}
+#pics img{width:100%;border-radius:6px;display:block}
+#pics figcaption{font-size:11px;color:var(--mut);margin-top:3px}
+#pics a{color:#7fbfff}
+#card{width:360px}
+#picker{position:absolute;display:none;z-index:5;min-width:240px;max-width:320px;background:rgba(21,34,46,.98);border:1px solid #4a8bc4;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.5);overflow:hidden}
+#picker .ph{font-size:11px;color:var(--mut);padding:6px 10px;border-bottom:1px solid #2f465c;text-transform:uppercase;letter-spacing:.06em}
+#picker .pi{padding:7px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid #1f3042}
+#picker .pi:hover,#picker .pi.sel{background:#1c3044}
+#picker .pi.ov{background:#2a2350;border-left:3px solid #b79cff;color:#e4dcff}
+#picker .pi.ov:hover,#picker .pi.ov.sel{background:#372e68}
+#picker .pi.ov .pd{color:#b79cff;font-weight:600}
+#picker .pd{color:var(--mut);margin-right:6px;font-size:11px}
+.srch{margin:10px 0 3px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+#src a{display:block;color:#7fbfff;font-size:12px;margin:2px 0;text-decoration:none}
+#src a:hover{text-decoration:underline}
+#card{max-height:calc(100% - 28px);overflow:auto}
+#note{position:absolute;right:14px;bottom:14px;max-width:360px;color:var(--mut);font-size:11px;text-align:right}
+#q{width:100%;box-sizing:border-box;margin:8px 0;padding:8px 10px;background:#1b2b3a;color:var(--fg);border:1px solid #32475a;border-radius:6px;font-size:13px}
+#q:focus{outline:none;border-color:#7fbfff}
+.hl-ring{fill:none;stroke:#fff;stroke-width:3;pointer-events:none;animation:pl 1.2s ease-in-out infinite}
+@keyframes pl{50%{opacity:.35}}
+.sg{color:#ff9a8a}.sa{color:#f0d070}
+#cf{margin:2px 0 8px}
+.cfb{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid}
+.cf3{color:#7ee0a0;border-color:#2f7a4c}.cf2{color:#f0d070;border-color:#8a7424}.cf1{color:#ff9a8a;border-color:#92433a}
+#yrs{margin:6px 0 10px}
+#yrs .yl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:2px}
+#yrs .yl b{color:var(--fg)}
+.yw{position:relative;height:22px}
+.yt{position:absolute;left:8px;right:8px;top:9px;height:4px;background:#32475a;border-radius:2px}
+.yf{position:absolute;top:9px;height:4px;background:#7fbfff;border-radius:2px}
+.yw input{position:absolute;left:0;top:0;width:100%;height:22px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.yw input::-webkit-slider-runnable-track{background:none;height:22px}
+.yw input::-moz-range-track{background:none}
+.yw input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:16px;height:16px;margin-top:3px;border-radius:50%;background:#e9f2fb;border:2px solid #7fbfff;cursor:pointer}
+.yw input::-moz-range-thumb{pointer-events:auto;width:12px;height:12px;border-radius:50%;background:#e9f2fb;border:2px solid #7fbfff;cursor:pointer}
+.ytk{position:relative;height:14px;font-size:10px;color:var(--mut)}
+.ytk span{position:absolute;transform:translateX(-50%)}
+#zoom{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:30px;height:30px;background:#1b2b3a;color:var(--fg);border:1px solid #32475a;border-radius:6px;font-size:16px;cursor:pointer}
+#card{width:380px}
+#tl{position:relative;margin:10px 0 0 6px;padding-left:16px;border-left:2px solid #32475a}
+#tl .yr{font-size:11px;font-weight:700;color:#7fbfff;letter-spacing:.08em;margin:12px 0 4px -16px;padding-left:16px}
+#tl .ev{position:relative;margin:0 0 6px}
+#tl .ev:before{content:"";position:absolute;left:-23px;top:9px;width:10px;height:10px;border-radius:50%;background:#1b2b3a;border:2px solid #7fbfff}
+#tl .ev.ov:before{border-color:#b79cff;background:#b79cff}
+#tl .ev.open:before{background:#ffd54a;border-color:#ffd54a}
+#tl .eh{cursor:pointer;padding:5px 8px;border-radius:6px}
+#tl .eh:hover,#tl .ev.open .eh{background:#1c3044}
+#tl .ev.ov .eh{background:#2a2350;color:#e4dcff}
+#tl .ed{font-size:11px;color:var(--mut)}
+#tl .et{font-size:13px;font-weight:600;margin-top:1px}
+#tl .eb{display:none;padding:6px 8px 8px}
+#tl .ev.open .eb{display:block}
+#tl .eb .sm{font-size:12px;line-height:1.45;margin:4px 0}
+#tl .more{font-size:11px;color:var(--mut);margin-top:10px}
+#src .sr{margin:2px 0}#src .sr a:first-child{display:inline}
+#src a.wb{display:inline;margin-left:6px;font-size:10px;color:#9fb3c4;border:1px solid #32475a;border-radius:8px;padding:0 6px;white-space:nowrap}
+#src a.wb.none{color:#7d8d9b;border-style:dashed}
+@media(max-width:760px){body{flex-direction:column}#side{width:100%;height:42%;min-width:0}#card{width:auto;left:14px}}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>China territorial incidents, 2010-2026</h1>
+  <div class="sub">One point per location. Solid points have recorded incidents since 2010 (colour and size show how many); hollow points are other disputed places (from Wikipedia). Click a point to open its timeline of events.</div>
+  <input id="q" type="search" placeholder="Search locations and incidents..." autocomplete="off">
+  <div class="filters" id="filters"></div>
+  <div id="yrs"><div class="yl"><span>Years</span><b id="yrlab"></b></div><div class="yw"><div class="yt"></div><div class="yf" id="yf"></div><input type="range" id="y0" min="2010" max="2026" step="1" value="2010"><input type="range" id="y1" min="2010" max="2026" step="1" value="2026"></div><div class="ytk"></div></div>
+  <div id="list"></div>
+</div>
+<div id="main">
+  <svg id="svg"></svg>
+  <div id="zoom"><button id="zin">+</button><button id="zout">&minus;</button><button id="zreset">&#8962;</button></div>
+  <div id="card"><button class="x" id="cx">&times;</button><h2 id="ct"></h2><div class="m" id="cm"></div><a id="gmap" class="gm" target="_blank" rel="noopener noreferrer"></a><div id="tl"></div></div>
+  <div id="picker"></div>
+  <div id="heat"><div class="hl">Incidents per location</div><div class="hb"></div><div class="hs"><span>1</span><span id="heatmax"></span></div></div>
+  <div id="note">Compiled from news reports. Each point marks a named place; some dates are approximate (noted on the card). Verify against primary sources.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const THEATERS={all:"All",scs:"South China Sea",ecs:"East China Sea",twn:"Taiwan",ind:"India border",oth:"Other borders"};
+const BOX={all:null,scs:[[104,2],[127,23]],ecs:[[119,23],[134,34]],twn:[[116,20.5],[126,27.5]],ind:[[73,26],[96,37.5]],oth:[[78,20],[137,51]]};
+const YEARS=Array.from({length:17},(_,i)=>2010+i);let fYr=new Set(YEARS);
+let data=[],world,sel=null,selLoc=null,fT="all",qs="";
+const norm=t=>(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function hit(o){return !qs||norm([o.mapq,o.place,o.title].join(" ")).includes(qs)}
+function locHit(l){return !qs||norm(l.key).includes(qs)||l.items.some(hit)}
+const svg=d3.select("#svg"),g=svg.append("g");
+const proj=d3.geoMercator();
+const path=d3.geoPath(proj);
+let W,H,zoom,curT=d3.zoomIdentity,hideT=null;
+
+function fit(){
+  const r=document.getElementById("main").getBoundingClientRect();W=r.width;H=r.height;
+  svg.attr("viewBox",[0,0,W,H]);
+  proj.fitExtent([[0,0],[W,H]],{type:"MultiPoint",coordinates:[[72,3],[137,51]]});
+}
+const mt=d=>`translate(${proj([d.lon,d.lat])}) scale(${1/curT.k})`;
+function draw(){
+  g.selectAll("*").remove();
+  g.append("g").selectAll("path").data(world.features).join("path").attr("class","land").attr("d",path);
+  const labels=[["INDIA",79,29],["Ladakh",78.2,35.2],["Arunachal",93.5,28.2],["Indonesia (Natuna)",108.5,3],["MALAYSIA",113,4.2],["CHINA",112,31],["PHILIPPINES",122.5,13.2],["TAIWAN",120.95,23.6],["JAPAN",131,33.2],["VIETNAM",107.5,14],["South China Sea",113,14.5],["East China Sea",124.5,28.8],["Philippine Sea",130,22],["Luzon Strait",120.5,20.5]];
+  g.append("g").selectAll("text").data(labels).join("text").attr("class","lbl").attr("x",d=>proj([d[1],d[2]])[0]).attr("y",d=>proj([d[1],d[2]])[1]).attr("text-anchor","middle").text(d=>d[0]);
+  const vis=data.filter(visible);
+  const locs=groupLocs(vis);
+  const mx=Math.max(2,d3.max(locs,d=>d.n)||2);
+  const heat=n=>d3.interpolateYlOrRd(0.2+0.8*Math.sqrt((n-1)/(mx-1)));
+  document.getElementById("heatmax").textContent=mx;
+  const mg=g.append("g");
+  vis.filter(d=>d.path).forEach(d=>{
+    mg.append("path").attr("d",d3.line()(d.path.map(p=>proj([p[1],p[0]])))).attr("fill","none").attr("stroke","#7fbfff").attr("stroke-width",1.5).attr("stroke-dasharray","6 4").attr("opacity",.7);
+  });
+  const m=mg.selectAll("g.marker").data(locs,d=>d.key).join("g").attr("class",d=>"marker"+(selLoc===d.key?" sel":"")).attr("transform",mt).on("click",(e,d)=>{e.stopPropagation();hidePicker();openLoc(d.key,null,false)}).on("mouseenter",(e,d)=>showPicker(d)).on("mouseleave",schedHide);
+  if(qs){m.attr("opacity",d=>locHit(d)?1:.12);m.filter(locHit).append("circle").attr("class","hl-ring").attr("r",19)}
+  m.append("circle").attr("class","ring").attr("r",11).attr("stroke",d=>heat(d.n||1)).attr("display",d=>d.n?null:"none");
+  m.append("circle").attr("class","core").attr("r",d=>d.n>1?9+Math.min(5,Math.sqrt(d.n-1)*1.5):6).attr("fill",d=>d.n?heat(d.n):"#12283a").attr("stroke",d=>d.n?null:"#7fbfff").attr("stroke-width",d=>d.n?null:1.8);
+  m.filter(d=>d.n>1).append("text").attr("class","cnt").attr("text-anchor","middle").attr("dy","0.35em").attr("fill",d=>Math.sqrt((d.n-1)/(mx-1))>0.45?"#fff":"#1a1a1a").text(d=>d.n);
+}
+function groupLocs(list){
+  const mp=new Map();
+  list.forEach(o=>{const k=o.mapq||o.place;if(!mp.has(k))mp.set(k,{key:k,items:[]});mp.get(k).items.push(o)});
+  return [...mp.values()].map(l=>{l.items.sort((a,b)=>(a.kind==="location"?-1:0)-(b.kind==="location"?-1:0)||b.date.localeCompare(a.date));const inc=l.items.filter(o=>o.kind!=="location");l.n=inc.length;const base=inc.length?inc:l.items;l.lat=d3.mean(base,o=>o.lat);l.lon=d3.mean(base,o=>o.lon);return l});
+}
+function scr(d){const p=proj([d.lon,d.lat]);return curT.apply(p)}
+function hidePicker(){clearTimeout(hideT);document.getElementById("picker").style.display="none"}
+function schedHide(){clearTimeout(hideT);hideT=setTimeout(hidePicker,350)}
+function showPicker(loc){
+  clearTimeout(hideT);
+  const a=scr(loc),pk=document.getElementById("picker");
+  pk.innerHTML="";
+  const h=document.createElement("div");h.className="ph";h.textContent=loc.key+" \u00B7 "+(loc.n?loc.n+(loc.n>1?" incidents":" incident"):"no dated incidents recorded")+" \u00B7 click for timeline";pk.appendChild(h);
+  pk.style.display="block";pk.style.pointerEvents="none";
+  const w=pk.offsetWidth,hh=pk.offsetHeight;
+  let x=a[0]+12,y=a[1]-10;
+  if(x+w>W-10)x=a[0]-w-12;
+  if(y+hh>H-10)y=H-hh-10;
+  if(y<10)y=10;
+  pk.style.left=x+"px";pk.style.top=y+"px";
+}
+function visible(d){return (fT==="all"||d.theater===fT)&&(d.kind==="location"||fYr.has(+d.date.slice(0,4)))}
+function renderList(){
+  const L=data.filter(visible).filter(hit).filter(d=>d.kind!=="location").sort((a,b)=>b.date.localeCompare(a.date));
+  const el=document.getElementById("list");el.innerHTML="";
+  L.forEach(d=>{
+    const e=document.createElement("div");e.className="item"+(sel&&sel.id===d.id?" sel":"");
+    e.innerHTML=`<div class="d">${d.date}</div><div class="t"></div><div class="p">${d.place}${(d.sources||[]).length===1?' <span class="sg">\u00B7 single source</span>':""}${d.dateApprox?' <span class="sa">\u00B7 date approx.</span>':""}</div>`;
+    e.querySelector(".t").append(d.title);
+    e.onclick=()=>select(d,true);el.appendChild(e);
+  });
+  if(!L.length)el.innerHTML='<div class="item p">No incidents match.</div>';
+}
+function renderFilters(){
+  const f=document.getElementById("filters");f.innerHTML="";
+  Object.entries(THEATERS).forEach(([k,v])=>{const b=document.createElement("button");b.className="chip"+(fT===k?" on":"");b.textContent=v;b.onclick=()=>{fT=k;refresh();zoomTo(k)};f.appendChild(b)});
+}
+const keyOf=o=>o.mapq||o.place;
+function detailEl(d){
+  const r=document.createElement("div");
+  const meta=document.createElement("div");meta.className="ed";
+  meta.textContent=(d.kind==="location"?"Disputed location":d.date)+(d.vague?" \u00B7 general area, not a specific point":"")+(d.dateApprox?" \u00B7 date approximate":"");r.appendChild(meta);
+  const sm=document.createElement("div");sm.className="sm";sm.textContent=d.summary;r.appendChild(sm);
+  if(d.kind!=="location"){const n=(d.sources||[]).length,b=document.createElement("span");b.className="cfb cf"+Math.min(3,n);b.textContent=n>=3?n+" sources":n===2?"2 sources":"Single source: treat with caution";r.appendChild(b);
+    if(d.review){const q=document.createElement("div");q.style.cssText="font-size:11px;margin-top:4px;color:"+(d.review.status==="unverified"?"#f0b060":"#9fb3c4");q.textContent=({confirmed:"Reviewed: details confirmed",corrected:"Reviewed: corrected",unverified:"Reviewed: not independently re-confirmed",added:"Added during review"})[d.review.status]+(d.review.note?" \u2014 "+d.review.note:"")+(d.review.dup?" Duplicate check: "+d.review.dup:"");r.appendChild(q)}}
+  const pb=document.createElement("div");
+  (d.photos||[]).forEach(ph=>{const f=document.createElement("figure");f.style.margin="8px 0 0";const im=document.createElement("img");im.src=ph.src;im.alt=ph.caption;im.loading="lazy";im.style.cssText="width:100%;border-radius:6px;display:block";const c=document.createElement("div");c.style.cssText="font-size:11px;color:var(--mut);margin-top:3px";c.textContent=ph.caption+" ";const l=document.createElement("a");l.href=ph.page;l.target="_blank";l.rel="noopener noreferrer";l.style.color="#7fbfff";l.textContent="File page";c.appendChild(l);f.append(im,c);pb.appendChild(f)});
+  r.appendChild(pb);
+  const h=document.createElement("div");h.className="srch";h.textContent="Sources";r.appendChild(h);
+  const src=document.createElement("div");src.id="src";
+  (d.sources||[]).forEach(s=>{const row=document.createElement("div");row.className="sr";const a=document.createElement("a");a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=s.title;row.appendChild(a);
+    const w=document.createElement("a");w.className="wb";w.target="_blank";w.rel="noopener noreferrer";
+    if(s.archive&&s.archive.url){w.href=s.archive.url;const t=s.archive.ts;w.textContent="archived "+t.slice(0,4)+"-"+t.slice(4,6)+"-"+t.slice(6,8);w.title="Internet Archive snapshot closest to the incident date"}
+    else{w.href="https://web.archive.org/web/"+d.date.replace(/-/g,"")+"/"+s.url;w.className="wb none";w.textContent=s.archive===false?"no archive copy found":"try archive";w.title=s.archive===false?"No snapshot was found when checked; this tries the Wayback Machine anyway":"Not checked yet; tries the Wayback Machine nearest the incident date"}
+    row.appendChild(w);src.appendChild(row)});
+  r.appendChild(src);
+  return r;
+}
+function openLoc(key,expandId,pan){
+  const all=data.filter(o=>keyOf(o)===key);if(!all.length)return;
+  const shown=all.filter(visible),hidden=all.length-shown.length;
+  selLoc=key;sel=expandId?all.find(o=>o.id===expandId)||null:null;
+  const inc=shown.filter(o=>o.kind!=="location").sort((a,b)=>b.date.localeCompare(a.date));
+  const ov=shown.filter(o=>o.kind==="location");
+  document.getElementById("ct").textContent=key;
+  document.getElementById("cm").textContent=inc.length?inc.length+(inc.length>1?" incidents":" incident")+" \u00B7 "+inc[inc.length-1].date.slice(0,4)+(inc[0].date.slice(0,4)!==inc[inc.length-1].date.slice(0,4)?"\u2013"+inc[0].date.slice(0,4):""):"No dated incidents recorded in the selected filters";
+  const gm=document.getElementById("gmap");gm.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(key);gm.textContent="\uD83D\uDCCD "+key+" on Google Maps";
+  const tl=document.getElementById("tl");tl.innerHTML="";
+  const add=(o,cls)=>{const ev=document.createElement("div");ev.className="ev"+cls+(sel&&sel.id===o.id?" open":"");ev.dataset.id=o.id;
+    const eh=document.createElement("div");eh.className="eh";
+    const ed=document.createElement("div");ed.className="ed";ed.textContent=o.kind==="location"?"Overview":o.date+(o.dateApprox?" (approx.)":"");
+    const et=document.createElement("div");et.className="et";et.textContent=o.title;
+    eh.append(ed,et);ev.appendChild(eh);
+    const eb=document.createElement("div");eb.className="eb";eb.appendChild(detailEl(o));ev.appendChild(eb);
+    eh.onclick=()=>{const was=ev.classList.contains("open");tl.querySelectorAll(".ev.open").forEach(x=>x.classList.remove("open"));if(!was)ev.classList.add("open");sel=was?null:o;draw();renderList()};
+    tl.appendChild(ev)};
+  ov.forEach(o=>add(o," ov"));
+  let yr=null;
+  inc.forEach(o=>{const y=o.date.slice(0,4);if(y!==yr){yr=y;const yh=document.createElement("div");yh.className="yr";yh.textContent=y;tl.appendChild(yh)}add(o,"")});
+  if(hidden>0){const m=document.createElement("div");m.className="more";m.textContent=hidden+" more entr"+(hidden>1?"ies":"y")+" hidden by the current theater or year filters.";tl.appendChild(m)}
+  const card=document.getElementById("card");card.style.display="block";
+  const open=tl.querySelector(".ev.open");
+  if(open)setTimeout(()=>open.scrollIntoView({block:"nearest"}),0);else card.scrollTop=0;
+  if(pan){const L=groupLocs(shown.length?shown:all)[0],[x,y]=proj([L.lon,L.lat]);svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(2.5).translate(-x,-y))}
+  draw();renderList();
+}
+function select(d,pan){openLoc(keyOf(d),d.id,pan)}
+function closeCard(){sel=null;selLoc=null;document.getElementById("card").style.display="none";refresh()}
+function zoomTo(k){const bx=BOX[k];if(!bx){svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity);return}const [a,b]=[proj(bx[0]),proj(bx[1])];const x0=a[0],x1=b[0],y0=b[1],y1=a[1];const sc=Math.min(12,.95/Math.max((x1-x0)/W,(y1-y0)/H));svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(sc).translate(-(x0+x1)/2,-(y0+y1)/2))}
+const y0=document.getElementById("y0"),y1=document.getElementById("y1");
+document.querySelector(".ytk").innerHTML=YEARS.map((y,i)=>`<span style="left:calc(8px + (100% - 16px) * ${i/16})">${y%2===0?y:"\u00B7"}</span>`).join("");
+function yrChange(e){let a=+y0.value,b=+y1.value;if(a>b){if(e&&e.target===y0){a=b;y0.value=a}else{b=a;y1.value=b}}
+  fYr=new Set(YEARS.filter(y=>y>=a&&y<=b));
+  document.getElementById("yrlab").textContent=a===b?a:a+" \u2013 "+b;
+  const f=document.getElementById("yf"),pc=v=>(v-2010)/16;f.style.left=`calc(8px + (100% - 16px) * ${pc(a)})`;f.style.width=`calc((100% - 16px) * ${pc(b)-pc(a)})`;
+  if(world&&data.length){renderList();draw()}}
+y0.oninput=y1.oninput=yrChange;yrChange();
+const qi=document.getElementById("q");
+function panTo(ls){const x0=d3.min(ls,d=>d.lon),x1=d3.max(ls,d=>d.lon),y0=d3.min(ls,d=>d.lat),y1=d3.max(ls,d=>d.lat);const a=proj([x0,y0]),b=proj([x1,y1]);const sc=ls.length===1?4:Math.min(8,.8/Math.max(Math.abs(b[0]-a[0])/W,Math.abs(a[1]-b[1])/H,.01));svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(sc).translate(-(a[0]+b[0])/2,-(a[1]+b[1])/2))}
+const matches=()=>groupLocs(data.filter(visible)).filter(locHit);
+qi.oninput=()=>{qs=norm(qi.value.trim());renderList();draw();if(qs){const ls=matches();if(ls.length===1)panTo(ls)}};
+qi.onkeydown=e=>{if(e.key==="Enter"&&qs){const ls=matches();if(!ls.length)return;panTo(ls);if(ls.length===1)openLoc(ls[0].key,null,false)}else if(e.key==="Escape"){qi.value="";qi.oninput()}};
+function refresh(keep){renderFilters();renderList();draw()}
+document.getElementById("cx").onclick=closeCard;
+svg.on("click",()=>{if(selLoc)closeCard()});
+
+async function init(){
+  const [topo,inc]=await Promise.all([fetch("land.json").then(r=>r.json()),fetch("incidents.json").then(r=>r.json())]);
+  world=topojson.feature(topo,topo.objects.countries);data=inc;
+  fit();
+  zoom=d3.zoom().scaleExtent([1,12]).on("zoom",e=>{curT=e.transform;g.attr("transform",e.transform);g.selectAll("g.marker").attr("transform",mt);hidePicker()});
+  svg.call(zoom);
+  document.getElementById("zin").onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
+  document.getElementById("zout").onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
+  document.getElementById("zreset").onclick=()=>svg.transition().call(zoom.transform,d3.zoomIdentity);
+  const pk=document.getElementById("picker");pk.onmouseenter=()=>clearTimeout(hideT);pk.onmouseleave=schedHide;
+  refresh();
+  addEventListener("resize",()=>{fit();draw()});
+}
+init();
+</script>
+</body>
+</html>
